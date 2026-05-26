@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cycle Care Tracker</title>
+  <style>
+    :root {
+      --bg: #fff7fb;
+      --card: #ffffff;
+      --ink: #33252d;
+      --muted: #76666e;
+      --accent: #c45a8b;
+      --accent2: #f5c9dc;
+      --shadow: 0 10px 30px rgba(80, 35, 60, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, #fff7fb 0%, #f7eefc 100%);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .app { max-width: 780px; margin: auto; }
+    header { padding: 18px 4px 8px; }
+    h1 { margin: 0 0 6px; font-size: 2rem; }
+    .subtitle { margin: 0; color: var(--muted); line-height: 1.45; }
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      margin: 16px 0;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(196,90,139,0.12);
+    }
+    label { display: block; font-weight: 650; margin: 12px 0 6px; }
+    input, textarea, select, button {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid #e5d4dd;
+      padding: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    input, textarea, select { background: #fff; color: var(--ink); }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 750;
+      cursor: pointer;
+      margin-top: 14px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    button.secondary { background: #f0e3ea; color: var(--ink); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 680px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .phase {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent2);
+      color: #6a2549;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .big { font-size: 1.25rem; font-weight: 800; margin: 4px 0; }
+    .muted { color: var(--muted); }
+    ul { padding-left: 20px; line-height: 1.55; }
+    .pillrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      padding: 8px 10px;
+      background: #faf0f5;
+      border-radius: 999px;
+      font-size: .92rem;
+      border: 1px solid #edd1df;
+    }
+    .history-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: #fff8fb;
+      margin: 10px 0;
+      border: 1px solid #f0dce6;
+    }
+    .notice {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #fff1f6;
+      border: 1px solid #edd1df;
+      color: #6a2549;
+      font-weight: 650;
+    }
+    .tiny { font-size: .85rem; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Cycle Care Tracker</h1>
+      <p class="subtitle">Track your cycle phase, body cues, mood, energy, and the kind of care that may help you feel more supported.</p>
+    </header>
+
+    <section class="card">
+      <h2>Set up your cycle</h2>
+      <div class="grid">
+        <div>
+          <label for="lastPeriod">First day of your last period</label>
+          <input type="date" id="lastPeriod" />
+        </div>
+        <div>
+          <label for="cycleLength">Average cycle length</label>
+          <input type="number" id="cycleLength" min="20" max="45" value="28" inputmode="numeric" />
+        </div>
+      </div>
+      <button id="saveSetupBtn" type="button">Save & show my phase</button>
+      <div id="setupNotice" class="notice"></div>
+    </section>
+
+    <section class="card" id="phaseCard" style="display:none;">
+      <span class="phase" id="phaseName"></span>
+      <p class="big" id="cycleDay"></p>
+      <p class="muted" id="phaseBlurb"></p>
+
+      <h3>What you may need right now</h3>
+      <ul id="needsList"></ul>
+
+      <h3>Supportive habits</h3>
+      <div class="pillrow" id="habitPills"></div>
+    </section>
+
+    <section class="card">
+      <h2>Daily check-in</h2>
+      <label for="mood">Mood</label>
+      <select id="mood">
+        <option>Calm</option><option>Happy</option><option>Low</option><option>Irritable</option><option>Anxious</option><option>Overwhelmed</option>
+      </select>
+
+      <label for="energy">Energy</label>
+      <select id="energy">
+        <option>High</option><option>Steady</option><option>Low</option><option>Exhausted</option>
+      </select>
+
+      <label for="symptoms">Symptoms or notes</label>
+      <textarea id="symptoms" placeholder="Cramps, cravings, sleep, headaches, jaw tension, bloating, stress, wins, etc."></textarea>
+
+      <button id="saveCheckInBtn" type="button">Save check-in</button>
+      <button id="clearHistoryBtn" class="secondary" type="button">Clear history</button>
+      <div id="checkinNotice" class="notice"></div>
+    </section>
+
+    <section class="card">
+      <h2>Your saved check-ins</h2>
+      <div id="history"></div>
+    </section>
+
+    <section class="card tiny muted">
+      This app estimates phases based on dates you enter. It is for personal tracking and self-care support only, not diagnosis, contraception, pregnancy planning, or medical advice.
+    </section>
+  </main>
+
+  <script>
+    const phaseInfo = {
+      menstrual: {
+        name: "Menstrual phase",
+        blurb: "Your body may need rest, warmth, gentle movement, and lower-pressure days.",
+        needs: ["Prioritize sleep and lighter commitments when possible.", "Use heat, hydration, and gentle stretching for comfort.", "Choose nourishing meals with iron-rich foods and protein."],
+        habits: ["Rest", "Heating pad", "Gentle walks", "Soup/tea", "Early bedtime"]
+      },
+      follicular: {
+        name: "Follicular phase",
+        blurb: "Energy and motivation may start to rise. This can be a good time for planning, creativity, and new routines.",
+        needs: ["Use rising energy for planning or starting projects.", "Try strength training or more upbeat movement if it feels good.", "Keep meals steady with protein and fiber."],
+        habits: ["Plan", "Create", "Strength training", "Meal prep", "Social time"]
+      },
+      ovulatory: {
+        name: "Ovulatory phase",
+        blurb: "You may feel more social, energized, or outward-focused.",
+        needs: ["Schedule connection, communication, or bigger tasks if you feel up for it.", "Support your body with hydration and balanced meals.", "Notice any ovulation pain, discharge changes, or mood shifts."],
+        habits: ["Connect", "Hydrate", "Higher energy workouts", "Big conversations", "Celebrate wins"]
+      },
+      luteal: {
+        name: "Luteal phase",
+        blurb: "PMS-type symptoms can show up here. You may need steadier meals, stress reduction, boundaries, and more rest.",
+        needs: ["Eat regularly and include protein, fiber, and magnesium-rich foods.", "Lower caffeine/alcohol if they worsen anxiety, sleep, or breast tenderness.", "Protect your peace with simpler plans and firmer boundaries."],
+        habits: ["Magnesium-rich foods", "Low-stress workouts", "Journal", "Prep snacks", "Boundaries"]
+      }
+    };
+
+    function showNotice(id, message) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.style.display = "block";
+    }
+
+    function safeGet(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+      catch(e) { return fallback; }
+    }
+
+    function safeSet(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch(e) {
+        return false;
+      }
+    }
+
+    function daysBetween(start, end) {
+      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      return Math.floor((endDay - startDay) / (24 * 60 * 60 * 1000));
+    }
+
+    function getPhase(day, length) {
+      if (day <= 5) return "menstrual";
+      if (day <= Math.max(11, Math.round(length * 0.45))) return "follicular";
+      if (day <= Math.max(15, Math.round(length * 0.57))) return "ovulatory";
+      return "luteal";
+    }
+
+    function saveSetup() {
+      const lastPeriod = document.getElementById("lastPeriod").value;
+      const cycleLength = parseInt(document.getElementById("cycleLength").value || "28", 10);
+
+      if (!lastPeriod) {
+        showNotice("setupNotice", "Please choose the first day of your last period first.");
+        return;
+      }
+      if (!cycleLength || cycleLength < 20 || cycleLength > 45) {
+        showNotice("setupNotice", "Please enter an average cycle length between 20 and 45 days.");
+        return;
+      }
+
+      const saved = safeSet("cycleSetupFixed", { lastPeriod, cycleLength });
+      renderPhase();
+      showNotice("setupNotice", saved ? "Saved! Your phase is shown below." : "Your phase is shown below, but this browser may not save data after closing.");
+      document.getElementById("phaseCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderPhase() {
+      const setup = safeGet("cycleSetupFixed", null);
+      if (!setup) return;
+
+      const parts = setup.lastPeriod.split("-");
+      const start = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const today = new Date();
+      const days = daysBetween(start, today);
+      const normalizedDay = ((days % setup.cycleLength) + setup.cycleLength) % setup.cycleLength + 1;
+      const phaseKey = getPhase(normalizedDay, setup.cycleLength);
+      const info = phaseInfo[phaseKey];
+
+      document.getElementById("phaseCard").style.display = "block";
+      document.getElementById("phaseName").textContent = info.name;
+      document.getElementById("cycleDay").textContent = "Estimated cycle day " + normalizedDay;
+      document.getElementById("phaseBlurb").textContent = info.blurb;
+
+      const needs = document.getElementById("needsList");
+      needs.innerHTML = "";
+      info.needs.forEach(n => {
+        const li = document.createElement("li");
+        li.textContent = n;
+        needs.appendChild(li);
+      });
+
+      const pills = document.getElementById("habitPills");
+      pills.innerHTML = "";
+      info.habits.forEach(h => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = h;
+        pills.appendChild(span);
+      });
+    }
+
+    function saveCheckIn() {
+      const setup = safeGet("cycleSetupFixed", null);
+      const mood = document.getElementById("mood").value;
+      const energy = document.getElementById("energy").value;
+      const symptoms = document.getElementById("symptoms").value.trim();
+
+      let phase = "Not set";
+      let cycleDay = "Not set";
+      if (setup) {
+        const parts = setup.lastPeriod.split("-");
+        const start = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        const days = daysBetween(start, new Date());
+        cycleDay = ((days % setup.cycleLength) + setup.cycleLength) % setup.cycleLength + 1;
+        phase = phaseInfo[getPhase(cycleDay, setup.cycleLength)].name;
+      }
+
+      const history = safeGet("cycleHistoryFixed", []);
+      history.unshift({ date: new Date().toLocaleDateString(), mood, energy, symptoms, phase, cycleDay });
+      const saved = safeSet("cycleHistoryFixed", history);
+      document.getElementById("symptoms").value = "";
+      renderHistory();
+      showNotice("checkinNotice", saved ? "Check-in saved." : "Check-in added for now, but this browser may not save data after closing.");
+    }
+
+    function renderHistory() {
+      const history = safeGet("cycleHistoryFixed", []);
+      const box = document.getElementById("history");
+      if (!history.length) {
+        box.innerHTML = "<p class='muted'>No check-ins saved yet.</p>";
+        return;
+      }
+      box.innerHTML = history.map(item => `
+        <div class="history-item">
+          <strong>${item.date}</strong><br/>
+          <span class="muted">${item.phase} · Cycle day ${item.cycleDay}</span><br/>
+          Mood: ${item.mood} · Energy: ${item.energy}
+          ${item.symptoms ? `<p>${item.symptoms}</p>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function clearHistory() {
+      if (confirm("Clear all saved check-ins?")) {
+        try { localStorage.removeItem("cycleHistoryFixed"); } catch(e) {}
+        renderHistory();
+        showNotice("checkinNotice", "History cleared.");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      document.getElementById("saveSetupBtn").addEventListener("click", saveSetup);
+      document.getElementById("saveCheckInBtn").addEventListener("click", saveCheckIn);
+      document.getElementById("clearHistoryBtn").addEventListener("click", clearHistory);
+
+      const setup = safeGet("cycleSetupFixed", null);
+      if (setup) {
+        document.getElementById("lastPeriod").value = setup.lastPeriod;
+        document.getElementById("cycleLength").value = setup.cycleLength;
+        renderPhase();
+      }
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
